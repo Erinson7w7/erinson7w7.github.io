@@ -1,3 +1,4 @@
+<!-- todo gracias a la ia XD -->
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -48,7 +49,7 @@
   h1 { margin: 0 0 14px; font-size: 2.15rem; font-weight: 400; color: var(--texto); }
   .ayuda { margin: 0 0 34px; color: var(--suave); font-size: 1rem; }
 
-  #acceso { transition: opacity 0.6s ease, transform 0.6s ease; }
+  #acceso { transition: opacity 0.35s ease, transform 0.35s ease; }
   #acceso.sale { opacity: 0; transform: translateY(-10px); }
   .centro { width: min(525px, 100%); margin-top: 18vh; text-align: center; }
 
@@ -271,7 +272,7 @@ $('form').addEventListener('submit', async (ev) => {
         $('notas').hidden = false;
         $('notas').classList.add('entra');
         window.scrollTo(0, 0);
-      }, 600);
+      }, 350);
     }, espera);
   } catch (e) {
     $('boton').disabled = false;
@@ -297,13 +298,14 @@ const FONDO = {
   planeta: true,          // un planeta con anillo y luna pasa despacio
   galaxias: true,         // dos galaxias se acercan, se cruzan y se alejan
   fugaces: true,          // estrellas fugaces
-  lista: ['tortuga', 'xd', 'estrella', 'yara', 'carita', 'galaxia', 'cohete', 'corazon', 'gato'], // figuras posibles (borra las que no quieras)
+  lista: ['tortuga', 'xd', 'estrella', 'yara', 'carita', 'galaxia', 'cohete', 'gato'], // figuras posibles (borra las que no quieras)
   primera: 7,             // segundos que tarda en aparecer lo primero
   cada: 22,               // cada cuántos segundos aparece algo especial (más o menos)
   duracion: 5,            // cuántos segundos se queda formada una figura
   alEntrar: 'al azar',    // figura al acertar la clave: el nombre de una de la lista, o 'al azar'
   primerEvento: 'figura', // lo primero que aparece: 'figura', 'planeta', 'galaxias' o 'al azar'
-  rareza: { planeta: 0.07, galaxias: 0.07 }, // peso frente a las figuras (1). Más bajo = más raro
+  lluvia: true,           // de vez en cuando cae una lluvia suave de estrellas fugaces
+  rareza: { planeta: 0.07, galaxias: 0.07, lluvia: 0.12 }, // peso frente a las figuras (1). Más bajo = más raro
 
   // --- Burbujas ---
   sonido: true,           // sonido suave al reventar una burbuja (hay un botón para apagarlo)
@@ -460,15 +462,6 @@ const FONDO = {
         [[0.72, 0.6], [0.9, 1], [0.72, 1]],
         [[0.38, 1], [0.5, 1.32], [0.62, 1]],
       ] },
-
-      corazon: { color: '#ff7a9c', trazos: () => {
-        const c = [];
-        for (let k = 0; k <= 20; k++) {
-          const t = Math.PI * 2 * k / 20;
-          c.push([16 * Math.pow(Math.sin(t), 3) / 17, -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 17]);
-        }
-        return [c, [[-0.45, 0], [0, 0.45], [0.45, 0]]];
-      } },
 
       gato: { color: '#ffd27a', trazos: () => [
         [[0.15, 0], [0.5, 0.3], [1, 0.22], [1.5, 0.3], [1.85, 0], [1.95, 0.8], [1.8, 1.3], [1.4, 1.65], [1, 1.72], [0.6, 1.65], [0.2, 1.3], [0.05, 0.8], [0.15, 0]],
@@ -690,6 +683,10 @@ const FONDO = {
         };
         return true;
       },
+      iniciarLluvia() {
+        this.ev = { tipo: 'lluvia', t: 0, dur: rand(4, 5.5), acum: 0, sal: 1, saliendo: false, dir: Math.random() < 0.5 ? 1 : -1 };
+        return true;
+      },
       iniciarGalaxias() {
         const b = banda(110);
         if (!b) return false;
@@ -715,6 +712,7 @@ const FONDO = {
           figura: FONDO.figuras && FONDO.lista.some((n) => FORMAS[n]),
           planeta: !!FONDO.planeta,
           galaxias: !!FONDO.galaxias,
+          lluvia: !!FONDO.lluvia,
         };
         const disp = Object.keys(hay).filter((k) => hay[k]);
         if (!disp.length) { this.proxima = t + 30; return; }
@@ -738,6 +736,7 @@ const FONDO = {
         let ok = false;
         if (tipo === 'figura') { const nombre = this.siguienteFigura(); ok = !!nombre && this.formar(nombre, false); }
         else if (tipo === 'planeta') ok = this.iniciarPlaneta();
+        else if (tipo === 'lluvia') ok = this.iniciarLluvia();
         else ok = this.iniciarGalaxias();
         if (!ok) {
           this.proxima = t + 5;
@@ -758,13 +757,13 @@ const FONDO = {
           const nombre = FONDO.alEntrar === 'al azar' ? this.siguienteFigura() : FONDO.alEntrar;
           if (!FONDO.figuras || !nombre || !this.formar(nombre, true)) this.conectando = true;
         }
-        return 2000;
+        return this.conectando ? 650 : 1100;
       },
 
       step(dt, t) {
         this.reloj = t;
         this.ruptura = Math.max(0, this.ruptura - dt * 1.1);
-        if (this.conectando) this.conexion = Math.min(1, this.conexion + dt / 0.9);
+        if (this.conectando) this.conexion = Math.min(1, this.conexion + dt / 0.5);
 
         // paralaje: las capas se desplazan apenas con el dedo o el cursor
         const tx = p.activo ? (p.x / W - 0.5) : Math.sin(t * 0.05) * 0.25;
@@ -785,13 +784,26 @@ const FONDO = {
             this.liberar(false);
           }
         }
-        this.atenuar += (((this.fig && !this.fig.saliendo) || (this.ev && !this.ev.saliendo) ? 1 : 0) - this.atenuar) * Math.min(1, dt * 2);
+        this.atenuar += (((this.fig && !this.fig.saliendo) || (this.ev && !this.ev.saliendo && this.ev.tipo !== 'lluvia') ? 1 : 0) - this.atenuar) * Math.min(1, dt * 2);
 
         const e = this.ev;
         if (e) {
           e.t += dt;
           const u = e.t / e.dur;
           if (e.saliendo) e.sal -= dt / 0.5;
+          if (e.tipo === 'lluvia' && !e.saliendo) {
+            // pocas rayitas por segundo, con más fuerza al centro del evento: llovizna, no tormenta
+            e.acum += dt * 6 * Math.sin(Math.PI * clamp(u, 0, 1));
+            while (e.acum >= 1) {
+              e.acum -= 1;
+              const ang = rad(rand(60, 68)), v = rand(520, 760);
+              this.fugaces.push({
+                x: rand(-60, W + 160), y: rand(-30, H * 0.15),
+                vx: Math.cos(ang) * v * -e.dir, vy: Math.sin(ang) * v,
+                t: 0, vida: rand(0.9, 1.3), largo: rand(50, 100),
+              });
+            }
+          }
           if (e.tipo === 'planeta') {
             const recorrido = W + 6 * e.R;
             e.cx = e.dir > 0 ? -3 * e.R + recorrido * u : W + 3 * e.R - recorrido * u;
@@ -922,7 +934,7 @@ const FONDO = {
 
         if (this.ev) {
           if (this.ev.tipo === 'planeta') this.dibujarPlaneta(this.ev);
-          else this.dibujarGalaxias(this.ev);
+          else if (this.ev.tipo === 'galaxias') this.dibujarGalaxias(this.ev);
         }
 
         const Dm = this.D * (1 - 0.85 * this.ruptura) * (1 + 1.4 * this.conexion);
@@ -1381,7 +1393,7 @@ const FONDO = {
       exito() {
         for (const b of this.lista.slice()) this.reventar(b, true);
         for (let i = 0; i < 6; i++) sonarPop(rand(12, 38), i * 0.07);
-        return 700;
+        return 450;
       },
     };
 
