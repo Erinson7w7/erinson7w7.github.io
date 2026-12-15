@@ -166,7 +166,7 @@ const TEXTOS = {
   error: 'ni pa eso',
   espera: 'espera p',
   sinDatos: 'no hay',
-  pie: 'malditas deudaaas',
+  pie: '2023-2026',
   etiquetaDentro: 'equisde',
   tituloDentro: 'otra vez',
   vacio: 'nada no hay, no exitee xD',
@@ -297,12 +297,13 @@ const FONDO = {
   planeta: true,          // un planeta con anillo y luna pasa despacio
   galaxias: true,         // dos galaxias se acercan, se cruzan y se alejan
   fugaces: true,          // estrellas fugaces
-  lista: ['tortuga', 'xd', 'estrella', 'yara', 'carita', 'galaxia', 'cohete'], // figuras posibles (borra las que no quieras)
+  lista: ['tortuga', 'xd', 'estrella', 'yara', 'carita', 'galaxia', 'cohete', 'corazon', 'gato'], // figuras posibles (borra las que no quieras)
   primera: 7,             // segundos que tarda en aparecer lo primero
   cada: 22,               // cada cuántos segundos aparece algo especial (más o menos)
   duracion: 5,            // cuántos segundos se queda formada una figura
   alEntrar: 'al azar',    // figura al acertar la clave: el nombre de una de la lista, o 'al azar'
-  primerEvento: 'planeta', // lo primero que aparece: 'figura', 'planeta', 'galaxias' o 'al azar'
+  primerEvento: 'figura', // lo primero que aparece: 'figura', 'planeta', 'galaxias' o 'al azar'
+  rareza: { planeta: 0.07, galaxias: 0.07 }, // peso frente a las figuras (1). Más bajo = más raro
 
   // --- Burbujas ---
   sonido: true,           // sonido suave al reventar una burbuja (hay un botón para apagarlo)
@@ -327,6 +328,7 @@ const FONDO = {
     const rand = (a, b) => a + Math.random() * (b - a);
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     const rad = (g) => g * Math.PI / 180;
+    const mezclar = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
     const suave = (a, b, x) => { const s = clamp((x - a) / (b - a), 0, 1); return s * s * (3 - 2 * s); };
 
     
@@ -459,6 +461,25 @@ const FONDO = {
         [[0.38, 1], [0.5, 1.32], [0.62, 1]],
       ] },
 
+      corazon: { color: '#ff7a9c', trazos: () => {
+        const c = [];
+        for (let k = 0; k <= 20; k++) {
+          const t = Math.PI * 2 * k / 20;
+          c.push([16 * Math.pow(Math.sin(t), 3) / 17, -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 17]);
+        }
+        return [c, [[-0.45, 0], [0, 0.45], [0.45, 0]]];
+      } },
+
+      gato: { color: '#ffd27a', trazos: () => [
+        [[0.15, 0], [0.5, 0.3], [1, 0.22], [1.5, 0.3], [1.85, 0], [1.95, 0.8], [1.8, 1.3], [1.4, 1.65], [1, 1.72], [0.6, 1.65], [0.2, 1.3], [0.05, 0.8], [0.15, 0]],
+        poligono(0.65, 0.8, 0.1, 4, 0),
+        poligono(1.35, 0.8, 0.1, 4, 0),
+        [[0.9, 1.1], [1.1, 1.1], [1, 1.2], [0.9, 1.1]],
+        [[1, 1.2], [1, 1.32]], [[1, 1.32], [0.85, 1.4]], [[1, 1.32], [1.15, 1.4]],
+        [[0.55, 1.12], [0.1, 1.02]], [[0.55, 1.25], [0.1, 1.3]],
+        [[1.45, 1.12], [1.9, 1.02]], [[1.45, 1.25], [1.9, 1.3]],
+      ] },
+
       // una galaxia espiral de tres brazos
       galaxia: { color: '#9fc4ff', trazos: () => {
         const T = [];
@@ -519,12 +540,12 @@ const FONDO = {
       for (const c of cands) {
         const hu = c.h;
         if (c.w < 100 || hu < 70) continue;
-        const esc = Math.min(c.w / def.ancho, hu / def.alto, 300 / def.ancho, 220 / def.alto);
+        const esc = Math.min(c.w / def.ancho, hu / def.alto, 300 / def.ancho, 220 / def.alto) * rand(0.85, 1);
         const w = def.ancho * esc, h = def.alto * esc;
         if (w < 110 || h < 60) continue;
-        if (w * h > mejorArea) {
+        if (w * h * rand(0.5, 1) > mejorArea) {
           mejorArea = w * h;
-          mejor = { esc, ox: c.x + (c.w - w) / 2 - def.minx * esc, oy: c.y + (hu - h) / 2 - def.miny * esc };
+          mejor = { esc, ox: c.x + (c.w - w) * rand(0.2, 0.8) - def.minx * esc, oy: c.y + (hu - h) * rand(0.2, 0.8) - def.miny * esc };
         }
       }
       return mejor;
@@ -566,7 +587,7 @@ const FONDO = {
         this.max = n + 20;
         this.ruptura = 0; this.conexion = 0; this.conectando = false;
         this.fig = null; this.ev = null; this.parts = []; this.fugaces = []; this.atenuar = 0;
-        this.proxima = FONDO.primera;
+        this.proxima = FONDO.primera + rand(0, 5);
         this.primero = true;
         this.bolsaEv = [];
         this.proximaFugaz = rand(10, 16);
@@ -596,8 +617,8 @@ const FONDO = {
       siguienteFigura() {
         const lista = FONDO.lista.filter((n) => FORMAS[n]);
         if (!lista.length) return null;
-        if (!this.bolsa || !this.bolsa.length) this.bolsa = lista.slice().sort(() => Math.random() - 0.5);
-        return this.bolsa.pop();
+        if (!this.bolsa || !this.bolsa.length) { this.bolsa = mezclar(lista.slice()); if (this.bolsa.length > 1 && this.bolsa[this.bolsa.length - 1] === this.ultimaFig) this.bolsa.unshift(this.bolsa.pop()); }
+        return (this.ultimaFig = this.bolsa.pop());
       },
       formar(nombre, rapido) {
         if (this.fig) return false;
@@ -610,8 +631,10 @@ const FONDO = {
         const obj = new Array(def.nodos.length);
         const orden = def.nodos.map((_, i) => i).sort(() => Math.random() - 0.5);
         const rgbF = aRgb(def.color);
+        const espejo = nombre !== 'xd' && nombre !== 'yara' && Math.random() < 0.5;
         for (const i of orden) {
-          const tx = sitio.ox + def.nodos[i].x * sitio.esc;
+          const nx = espejo ? def.minx * 2 + def.ancho - def.nodos[i].x : def.nodos[i].x;
+          const tx = sitio.ox + nx * sitio.esc;
           const ty = sitio.oy + def.nodos[i].y * sitio.esc;
           let mejor = 0, md = 1e12;
           for (let k = 0; k < libres.length; k++) {
@@ -695,29 +718,30 @@ const FONDO = {
         };
         const disp = Object.keys(hay).filter((k) => hay[k]);
         if (!disp.length) { this.proxima = t + 30; return; }
-        let tipo;
+        let tipo = null;
         const primero = this.primero;
         if (primero) {
           this.primero = false;
-          const pref = FONDO.primerEvento;
-          tipo = disp.includes(pref) ? pref : disp[(Math.random() * disp.length) | 0];
-        } else {
-          // cada ronda trae todo: figuras (dos veces), planeta y galaxias, en orden al azar
-          if (!this.bolsaEv || !this.bolsaEv.length) {
-            this.bolsaEv = [];
-            for (const k of disp) { this.bolsaEv.push(k); if (k === 'figura') this.bolsaEv.push(k); }
-            this.bolsaEv.sort(() => Math.random() - 0.5);
-          }
-          tipo = this.bolsaEv.pop();
+          if (disp.includes(FONDO.primerEvento)) tipo = FONDO.primerEvento;
         }
+        if (!tipo) {
+          // sorteo con pesos: figuras casi siempre; planeta y galaxias rara vez
+          const rz = FONDO.rareza || {};
+          let tot = 0;
+          const w = disp.map((k) => { const v = k === 'figura' ? 1 : (rz[k] != null ? rz[k] : 0.07); tot += v; return v; });
+          let r = Math.random() * tot, i = 0;
+          while (i < disp.length - 1 && (r -= w[i]) > 0) i++;
+          tipo = disp[i];
+          if (tipo !== 'figura' && tipo === this.ultimoTipo && disp.includes('figura')) tipo = 'figura';
+        }
+        this.ultimoTipo = tipo;
         let ok = false;
         if (tipo === 'figura') { const nombre = this.siguienteFigura(); ok = !!nombre && this.formar(nombre, false); }
         else if (tipo === 'planeta') ok = this.iniciarPlaneta();
         else ok = this.iniciarGalaxias();
         if (!ok) {
           this.proxima = t + 5;
-          if (!primero) this.bolsaEv.push(tipo);
-          else this.primero = true;
+          if (primero) this.primero = true;
         }
       },
 
@@ -918,10 +942,14 @@ const FONDO = {
             const vis = Math.min(A.v, B.v, zonaVis((A.x + B.x) / 2, (A.y + B.y) / 2));
             const a = (1 - Math.sqrt(d2) / Dm) * (0.5 + 0.3 * this.conexion) * vis * velo;
             if (a < 0.01) continue;
-            const g = ctx.createLinearGradient(A.x, A.y, B.x, B.y);
-            g.addColorStop(0, rgba(colorQ(A), a));
-            g.addColorStop(1, rgba(colorQ(B), a));
-            ctx.strokeStyle = g;
+            if (A.m < 0.01 && B.m < 0.01) {
+              ctx.strokeStyle = rgba([(A.rgb[0] + B.rgb[0]) / 2, (A.rgb[1] + B.rgb[1]) / 2, (A.rgb[2] + B.rgb[2]) / 2], a);
+            } else {
+              const g = ctx.createLinearGradient(A.x, A.y, B.x, B.y);
+              g.addColorStop(0, rgba(colorQ(A), a));
+              g.addColorStop(1, rgba(colorQ(B), a));
+              ctx.strokeStyle = g;
+            }
             ctx.beginPath();
             ctx.moveTo(A.x, A.y);
             ctx.lineTo(B.x, B.y);
