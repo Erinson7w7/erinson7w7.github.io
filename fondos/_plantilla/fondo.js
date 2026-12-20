@@ -10,7 +10,7 @@
 Motor.registrar({
   id: 'plantilla',
   nombre: 'plantilla',
-  descripcion: 'puntos que huyen del cursor (ejemplo)',
+  descripcion: '',
   factory: function (E) {
     const { ctx, W, H, rand, p } = E;
     let pts = [];
