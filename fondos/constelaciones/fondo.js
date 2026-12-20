@@ -2,7 +2,7 @@
 Motor.registrar({
   id: 'constelaciones',
   nombre: 'constelaciones',
-  descripcion: 'estrellas que forman figuras; toca el vacío para crear una',
+  descripcion: 'p2',
   factory: function (E) {
     const { ctx, W, H, rand, clamp, rad, mezclar, suave, aRgb, rgba, elegir, p } = E;
     const elZona = E.elZona, elPie = E.elPie;
