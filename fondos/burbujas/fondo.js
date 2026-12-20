@@ -2,7 +2,7 @@
 Motor.registrar({
   id: 'burbujas',
   nombre: 'burbujas',
-  descripcion: 'burbujas que suben; revienta una con un toque',
+  descripcion: 'pueba1',
   factory: function (E) {
     const { ctx, W, H, rand, clamp } = E;
 
