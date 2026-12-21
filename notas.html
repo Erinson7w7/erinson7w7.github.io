@@ -126,6 +126,7 @@
   #acceso input { -webkit-user-select: text; user-select: text; }
   .fx-barra { position: fixed; top: 10px; right: 10px; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; max-width: 92vw; }
   .fx-btn { width: auto; height: auto; margin: 0; padding: 6px 11px; background: rgba(255,255,255,0.03); color: var(--tenue); border: 1px solid #262626; border-radius: 14px; font-size: 12px; }
+  #imagen { position: fixed; inset: 0; z-index: 10; background: #070707; overflow: hidden; }
   .fx-btn:hover { background: rgba(255,255,255,0.08); color: var(--suave); }
   .fx-btn.on { color: var(--texto); border-color: #555; }
   a.fx-btn { text-decoration: none; display: inline-block; cursor: pointer; }
@@ -149,6 +150,8 @@
   </main>
   <footer class="pie" id="tPie"></footer>
 </div>
+
+<div id="imagen" hidden></div>
 
 <div class="pantalla" id="notas" hidden>
   <main class="contenido">
@@ -214,6 +217,11 @@ fetch('datos/notas.json', { cache: 'no-store' })
   .then((p) => { paquete = p; })
   .catch(() => { falloCarga = true; });
 
+// si existe datos/imagen.json y la clave lo abre, se muestra la imagen en vez de las notas
+const cargaImg = fetch('datos/imagen.json', { cache: 'no-store' })
+  .then((r) => { if (!r.ok) throw new Error(); return r.json(); })
+  .catch(() => null);
+
 
 function pintar(notas) {
   const lista = $('lista');
@@ -255,7 +263,8 @@ $('form').addEventListener('submit', async (ev) => {
   const clave = campo.value;
   if (!clave) return;
 
-  if (!paquete) {
+  const pImg = await cargaImg;
+  if (!paquete && !pImg) {
     $('error').textContent = falloCarga ? TEXTOS.sinDatos : TEXTOS.espera;
     return;
   }
@@ -265,17 +274,24 @@ $('form').addEventListener('submit', async (ev) => {
   $('error').textContent = '';
 
   try {
-    const notas = await descifrar(clave, paquete);
+    let imagen = null, notas = null;
+    if (pImg) { try { const r = await descifrar(clave, pImg); if (r && r.imagen) imagen = r; } catch (e) { imagen = null; } }
+    if (!imagen) notas = await descifrar(clave, paquete);
     campo.value = '';
-    pintar(notas);
+    if (!imagen) pintar(notas);
     const espera = (window.Fondo && Fondo.exito) ? Fondo.exito() : 0;
     setTimeout(() => {
       $('acceso').classList.add('sale');
       if (window.Fondo) Fondo.detener();
       setTimeout(() => {
         $('acceso').hidden = true;
-        $('notas').hidden = false;
-        $('notas').classList.add('entra');
+        if (imagen) {
+          $('imagen').hidden = false;
+          Revelar.mostrar($('imagen'), imagen.imagen, imagen.efecto || 'particulas');
+        } else {
+          $('notas').hidden = false;
+          $('notas').classList.add('entra');
+        }
         window.scrollTo(0, 0);
       }, 350);
     }, espera);
@@ -294,6 +310,7 @@ $('form').addEventListener('submit', async (ev) => {
 </script>
 
 <script src="motor/motor.js"></script>
+<script src="motor/revelar.js"></script>
 <script src="fondos/constelaciones/fondo.js"></script>
 <script>
 // el fondo de esta página: cambia 'constelaciones' por 'burbujas' (o por un fondo tuyo) si quieres otro
