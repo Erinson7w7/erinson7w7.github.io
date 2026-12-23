@@ -4,7 +4,7 @@
 Motor.registrar({
   id: 'pixel-celular',
   nombre: 'pixel (celular)',
-  descripcion: 'personaje en pixel art, pensado para celular; toca para dispersar los píxeles',
+  descripcion: '2b',
   factory: function (E) {
     const { ctx, W, H, p } = E;
 
