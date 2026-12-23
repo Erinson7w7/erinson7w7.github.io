@@ -4,7 +4,7 @@
 Motor.registrar({
   id: 'pixel-laptop',
   nombre: 'pixel (laptop)',
-  descripcion: 'personaje en pixel art, pensado para laptop; mueve el cursor para dispersar los píxeles',
+  descripcion: 'no me convence',
   factory: function (E) {
     const { ctx, W, H, p } = E;
 
