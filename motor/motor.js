@@ -37,7 +37,7 @@
       extra = extra || {};
       return {
         ctx, W, H, rand, clamp, rad, mezclar, suave, aRgb, rgba, elegir,
-        p: extra.p || { x: -999, y: -999, activo: false },
+        p: extra.p || { x: -999, y: -999, activo: false }, vivo: !!extra.vivo,
         zona: null, elZona: extra.elZona || null, elPie: extra.elPie || null,
       };
     }
@@ -86,7 +86,8 @@
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
       function crear() {
-        E = crearE(ctx, W, H, { p, elZona, elPie });
+        if (fondo && fondo.destruir) fondo.destruir();
+        E = crearE(ctx, W, H, { p, elZona, elPie, vivo: true });
         fondo = registro[id].factory(E);
         builtW = W; builtH = H;
         if (fondo.setSonido) fondo.setSonido(sonidoOn);
@@ -141,6 +142,7 @@
       function detener() {
         if (!vivo) return;
         vivo = false;
+        if (fondo && fondo.destruir) fondo.destruir();
         cancelAnimationFrame(raf);
         window.removeEventListener('resize', alRedim);
         window.removeEventListener('pointermove', alMover);
